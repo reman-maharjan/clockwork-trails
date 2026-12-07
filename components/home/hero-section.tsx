@@ -33,15 +33,15 @@ const HeroSection = () => {
             </div>
 
             <h1 className="text-4xl md:text-4xl lg:text-5xl font-bold leading-tight mb-6 text-primary-900">
-              Unforgettable Cycling{" "}
-              <span className="text-primary-500">Trails</span> <br />
-              Built Like Clockwork
+              Precision Race{" "}
+              <span className="text-primary-500">Chip Timing</span> <br />
+              Across Nepal&apos;s Trails
             </h1>
 
             <p className="text-lg md:text-xl text-[#3b6572] mb-8 max-w-xl">
-              Expert-led gravel, mountain, and scenic backcountry rides tailored
-              to your pace. From route planning to full trail support —
-              we&apos;ve got you covered.
+              Powered by SPORTident and SiTiming for trail runs, MTB enduros,
+              and multi-stage mountain races. From start line to live split
+              results — built like clockwork.
             </p>
 
             <div className="flex flex-col sm:flex-row gap-4 mb-10">
@@ -52,7 +52,7 @@ const HeroSection = () => {
                 Contact Us <ArrowRightIcon className="ml-2 w-5 h-5" />
               </Link>
               <Link
-                href="/about"
+                href="/about-us"
                 className="inline-flex items-center justify-center rounded-lg border border-primary-200 bg-white text-primary-900 hover:bg-primary-50 font-medium px-7 py-3.5 transition-all text-base"
               >
                 Learn More About Us
@@ -62,11 +62,15 @@ const HeroSection = () => {
             <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-[#184b59]">
               <span className="flex items-center gap-2">
                 <CheckCircleIcon className="w-4 h-4 text-primary-500 shrink-0" />
-                3+ Years on the Respective Field
+                3+ Years in Race Timing
               </span>
               <span className="flex items-center gap-2">
                 <CheckCircleIcon className="w-4 h-4 text-primary-500 shrink-0" />
-                15+ Event Organized  
+                15+ Events Organized
+              </span>
+              <span className="flex items-center gap-2">
+                <CheckCircleIcon className="w-4 h-4 text-primary-500 shrink-0" />
+                SPORTident &amp; SiTiming
               </span>
             </div>
           </div>
@@ -77,7 +81,7 @@ const HeroSection = () => {
               src={HeroImage}
               width={1264}
               height={848}
-              alt="Cyclists riding along a sunlit forest ridge trail overlooking misty valleys"
+              alt="Clockwork Trails SPORTident and SiTiming race timing in Nepal"
               className="w-full h-auto rounded-2xl shadow-lg shadow-primary-900/10"
               priority
             />
