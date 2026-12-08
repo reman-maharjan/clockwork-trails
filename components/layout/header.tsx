@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, Suspense } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
@@ -14,16 +14,47 @@ interface ServiceItem {
 
 const services: ServiceItem[] = [];
 
+const NavLink = ({
+  href,
+  children,
+}: {
+  href: string;
+  children: React.ReactNode;
+}) => {
+  const pathname = usePathname();
+  const isActive =
+    pathname === href || (href !== "/" && pathname.startsWith(`${href}/`));
+  return (
+    <Link
+      href={href}
+      className={`text-sm font-medium transition-colors hover:text-primary-700 ${
+        isActive ? "text-primary-500 font-semibold" : "text-[#3b6572]"
+      }`}
+    >
+      {children}
+    </Link>
+  );
+};
+
+const StaticNavLink = ({
+  href,
+  children,
+}: {
+  href: string;
+  children: React.ReactNode;
+}) => (
+  <Link
+    href={href}
+    className="text-sm font-medium transition-colors hover:text-primary-700 text-[#3b6572]"
+  >
+    {children}
+  </Link>
+);
+
 export const Header = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [isServicesOpen, setIsServicesOpen] = useState(false);
-  const pathname = usePathname();
   const servicesRef = useRef<HTMLDivElement>(null);
-
-  const linkClass = (path: string) =>
-    `text-sm font-medium transition-colors hover:text-primary-700 ${
-      pathname === path ? "text-primary-500 font-semibold" : "text-[#3b6572]"
-    }`;
 
   // Close dropdown when clicking outside
   useEffect(() => {
@@ -62,22 +93,18 @@ export const Header = () => {
         {/* Desktop Nav - Centered */}
         <nav className="hidden lg:flex items-center gap-8">
           <div className="relative group flex items-center gap-1 cursor-pointer h-full py-6">
-            <Link
-              href="/"
-              className={`flex items-center gap-1 ${linkClass("/")}`}
-            >
-              Home
-            </Link>
+            <Suspense fallback={<StaticNavLink href="/">Home</StaticNavLink>}>
+              <NavLink href="/">Home</NavLink>
+            </Suspense>
           </div>
 
-          <Link href="/about" className={linkClass("/about")}>
-            Results
-          </Link>
+          <Suspense fallback={<StaticNavLink href="/results">Results</StaticNavLink>}>
+            <NavLink href="/results">Results</NavLink>
+          </Suspense>
 
-
-          <Link href="/about-us" className={linkClass("/about-us")}>
-            About us
-          </Link>
+          <Suspense fallback={<StaticNavLink href="/about-us">About us</StaticNavLink>}>
+            <NavLink href="/about-us">About us</NavLink>
+          </Suspense>
         </nav>
 
         {/* Contact Button - Right aligned */}
@@ -134,6 +161,13 @@ export const Header = () => {
             onClick={() => setIsOpen(false)}
           >
             Home
+          </Link>
+          <Link
+            href="/results"
+            className="text-base sm:text-lg font-medium text-primary-900 py-2.5 sm:py-3 border-b border-primary-100"
+            onClick={() => setIsOpen(false)}
+          >
+            Results
           </Link>
           <Link
             href="/about-us"
