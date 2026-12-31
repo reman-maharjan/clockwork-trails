@@ -1,8 +1,9 @@
 import { Suspense } from 'react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { getRace, getRaceContent, fileLabel, defaultFile } from '@/lib/results';
+import { getRace, getRaceData, fileLabel, defaultFile } from '@/lib/results';
 import { raceTitle } from '@/lib/race-meta';
+import { ResultsViewer } from '@/components/results/results-viewer';
 
 async function RaceContent({
   params,
@@ -18,9 +19,16 @@ async function RaceContent({
   if (!race) notFound();
 
   const current = race.files.some((f) => f.file === file) ? file! : defaultFile(race);
-  const { styles, links, body } = current
-    ? await getRaceContent(race, current)
-    : { styles: '', links: '', body: '<p>No result files available.</p>' };
+  const data = current
+    ? await getRaceData(race, current)
+    : {
+        eventName: raceTitle(race.path, race.name),
+        submenuLinks: [],
+        detailToggles: [],
+        menuGroups: [],
+        tables: [],
+        error: 'No result files available.',
+      };
 
   return (
     <>
@@ -52,7 +60,7 @@ async function RaceContent({
                 href={`?file=${encodeURIComponent(f.file)}`}
                 className={
                   active
-                    ? 'rounded-full bg-primary-500 px-4 py-1.5 text-sm font-bold text-white underline shadow-xs'
+                    ? 'rounded-full bg-primary-500 px-4 py-1.5 text-sm font-bold text-white shadow-xs'
                     : 'rounded-full border border-primary-200 bg-white px-4 py-1.5 text-sm font-medium text-primary-900 transition-colors hover:border-primary-400 hover:bg-primary-50'
                 }
               >
@@ -63,11 +71,7 @@ async function RaceContent({
         </nav>
       )}
 
-      <div dangerouslySetInnerHTML={{ __html: (links ?? '') + `<style>${styles}</style>` }} />
-      <div
-        className="overflow-x-auto rounded-2xl border border-primary-100 bg-white p-4 shadow-xs sm:p-6"
-        dangerouslySetInnerHTML={{ __html: body }}
-      />
+      <ResultsViewer key={current ?? 'empty'} data={data} />
     </>
   );
 }
