@@ -1,4 +1,5 @@
 // lib/results.ts
+import { cache } from 'react';
 import * as cheerio from 'cheerio';
 
 export type RaceFile = { file: string; modified: number };
@@ -74,17 +75,17 @@ function getBaseUrl(): string {
   return base;
 }
 
-export async function getYears(): Promise<Year[]> {
+export const getYears = cache(async (): Promise<Year[]> => {
   const base = getBaseUrl();
   const res = await fetch(`${base}/list.php`, { next: { revalidate: 60 } });
   if (!res.ok) throw new Error(`list.php failed: ${res.status}`);
   return res.json();
-}
+});
 
-export async function getRace(year: string, name: string) {
+export const getRace = cache(async (year: string, name: string) => {
   const years = await getYears();
   return years.find((y) => y.year === year)?.races.find((r) => r.name === name);
-}
+});
 
 // "index_event1.html" → "Event 1", "100K & 100M/index.html" → "100K & 100M"
 export function fileLabel(file: string) {
@@ -210,7 +211,7 @@ function rewriteLink(val: string, fileUrl: string, raceBase: string): { href: st
   }
 }
 
-export async function getRaceData(race: Race, file: string): Promise<ParsedRacePage> {
+export const getRaceData = cache(async (race: Race, file: string): Promise<ParsedRacePage> => {
   const base = getBaseUrl();
   const raceBase = `${base}/${enc(race.path)}/`;
   const fileUrl = raceBase + enc(file);
@@ -435,4 +436,4 @@ export async function getRaceData(race: Race, file: string): Promise<ParsedRaceP
     menuGroups,
     tables,
   };
-}
+});

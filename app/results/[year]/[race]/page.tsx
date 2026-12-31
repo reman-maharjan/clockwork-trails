@@ -1,17 +1,70 @@
+import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getRace, getRaceData, fileLabel, defaultFile } from '@/lib/results';
 import { raceTitle } from '@/lib/race-meta';
+import {
+  SITE_NAME,
+  getSiteUrl,
+  resolvePublicRaceImage,
+  serializeJsonLd,
+} from '@/lib/seo';
 import { ResultsViewer } from '@/components/results/results-viewer';
 
-async function RaceContent({
-  params,
-  searchParams,
-}: {
+type RacePageProps = {
   params: Promise<{ year: string; race: string }>;
   searchParams: Promise<{ file?: string }>;
-}) {
+};
+
+export async function generateMetadata({
+  params,
+}: Pick<RacePageProps, 'params'>): Promise<Metadata> {
+  const { year, race: rawName } = await params;
+  const decodedName = decodeURIComponent(rawName);
+  const race = await getRace(year, decodedName);
+
+  if (!race) {
+    return {
+      title: 'Race Results Not Found',
+      robots: { index: false, follow: false },
+    };
+  }
+
+  const title = raceTitle(race.path, race.name);
+  const pageTitle = `${title} (${year}) Results`;
+  const description = `Official SPORTident and SiTiming chip-timed results, category standings, and split times for ${title} (${year}) timed by ${SITE_NAME}.`;
+  const canonicalPath = `/results/${encodeURIComponent(year)}/${encodeURIComponent(race.name)}`;
+  const ogImage = resolvePublicRaceImage(race.path);
+
+  return {
+    title: pageTitle,
+    description,
+    alternates: {
+      canonical: canonicalPath,
+    },
+    openGraph: {
+      title: `${pageTitle} | ${SITE_NAME}`,
+      description,
+      url: canonicalPath,
+      type: 'website',
+      images: [
+        {
+          url: ogImage,
+          alt: `${title} (${year}) race results`,
+        },
+      ],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: `${pageTitle} | ${SITE_NAME}`,
+      description,
+      images: [ogImage],
+    },
+  };
+}
+
+async function RaceContent({ params, searchParams }: RacePageProps) {
   const { year, race: name } = await params;
   const { file } = await searchParams;
 
@@ -19,10 +72,11 @@ async function RaceContent({
   if (!race) notFound();
 
   const current = race.files.some((f) => f.file === file) ? file! : defaultFile(race);
+  const title = raceTitle(race.path, race.name);
   const data = current
     ? await getRaceData(race, current)
     : {
-        eventName: raceTitle(race.path, race.name),
+        eventName: title,
         submenuLinks: [],
         detailToggles: [],
         menuGroups: [],
@@ -30,8 +84,62 @@ async function RaceContent({
         error: 'No result files available.',
       };
 
+  const siteUrl = getSiteUrl();
+  const raceUrl = `${siteUrl}/results/${encodeURIComponent(year)}/${encodeURIComponent(race.name)}`;
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'SportsEvent',
+        name: `${title} ${year}`,
+        url: raceUrl,
+        ...(data.eventDate ? { startDate: data.eventDate } : {}),
+        location: {
+          '@type': 'Place',
+          name: 'Nepal',
+          address: {
+            '@type': 'PostalAddress',
+            addressCountry: 'NP',
+          },
+        },
+        organizer: {
+          '@type': 'Organization',
+          name: SITE_NAME,
+          url: siteUrl,
+        },
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          {
+            '@type': 'ListItem',
+            position: 1,
+            name: 'Home',
+            item: siteUrl,
+          },
+          {
+            '@type': 'ListItem',
+            position: 2,
+            name: 'Race Results',
+            item: `${siteUrl}/results`,
+          },
+          {
+            '@type': 'ListItem',
+            position: 3,
+            name: title,
+            item: raceUrl,
+          },
+        ],
+      },
+    ],
+  };
+
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
+      />
       <div className="mb-6">
         <Link
           href="/results"
@@ -41,7 +149,7 @@ async function RaceContent({
         </Link>
         <div className="mt-3 flex flex-wrap items-baseline justify-between gap-2">
           <h1 className="text-3xl font-bold tracking-tight text-primary-900 sm:text-4xl">
-            {raceTitle(race.path, race.name)}
+            {title}
           </h1>
           <span className="text-sm font-medium text-[#3b6572]">{year}</span>
         </div>
@@ -91,13 +199,7 @@ function RaceSkeleton() {
   );
 }
 
-export default function RacePage({
-  params,
-  searchParams,
-}: {
-  params: Promise<{ year: string; race: string }>;
-  searchParams: Promise<{ file?: string }>;
-}) {
+export default function RacePage({ params, searchParams }: RacePageProps) {
   return (
     <main className="flex-1 bg-[#f6fbfc]">
       <div className="mx-auto max-w-7xl px-4 pb-16 pt-28 sm:px-10 md:pb-24 md:pt-36">

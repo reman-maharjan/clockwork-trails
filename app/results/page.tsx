@@ -1,16 +1,47 @@
-import { existsSync } from 'node:fs';
-import path from 'node:path';
+import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { getYears, type Year } from '@/lib/results';
-import { raceTitle, raceImage } from '@/lib/race-meta';
+import { raceTitle } from '@/lib/race-meta';
+import {
+  SITE_NAME,
+  getSiteUrl,
+  resolvePublicRaceImage,
+  serializeJsonLd,
+} from '@/lib/seo';
 
-function resolveRaceImage(racePath: string): string {
-  const candidate = raceImage(racePath);
-  const fullPath = path.join(process.cwd(), 'public', candidate.replace(/^\/+/, ''));
-  return existsSync(fullPath) ? candidate : '/races/default.jpg';
-}
+const title = 'Race Results';
+const description =
+  'Browse official SPORTident and SiTiming chip-timed race results across trail runs, MTB enduros, and multi-stage events in Nepal.';
+
+export const metadata: Metadata = {
+  title,
+  description,
+  alternates: {
+    canonical: '/results',
+  },
+  openGraph: {
+    title: `${title} | ${SITE_NAME}`,
+    description,
+    url: '/results',
+    type: 'website',
+    images: [
+      {
+        url: '/races/default.jpg',
+        width: 1264,
+        height: 848,
+        alt: 'Clockwork Trails official race results in Nepal',
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: `${title} | ${SITE_NAME}`,
+    description,
+    images: ['/races/default.jpg'],
+  },
+};
 
 function encodeRacePath(racePath: string): string {
   return racePath.split('/').map(encodeURIComponent).join('/');
@@ -57,7 +88,7 @@ async function ResultsList() {
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {y.races.map((r) => {
               const title = raceTitle(r.path, r.name);
-              const imgSrc = resolveRaceImage(r.path);
+              const imgSrc = resolvePublicRaceImage(r.path);
               const formattedDate = new Date(r.modified * 1000).toLocaleDateString('en-GB', {
                 day: 'numeric',
                 month: 'short',
@@ -126,8 +157,44 @@ function ResultsSkeleton() {
 }
 
 export default function ResultsPage() {
+  const siteUrl = getSiteUrl();
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'CollectionPage',
+        '@id': `${siteUrl}/results#webpage`,
+        url: `${siteUrl}/results`,
+        name: `${title} | ${SITE_NAME}`,
+        description,
+        isPartOf: { '@id': `${siteUrl}/#website` },
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          {
+            '@type': 'ListItem',
+            position: 1,
+            name: 'Home',
+            item: siteUrl,
+          },
+          {
+            '@type': 'ListItem',
+            position: 2,
+            name: 'Race Results',
+            item: `${siteUrl}/results`,
+          },
+        ],
+      },
+    ],
+  };
+
   return (
     <main className="flex-1 bg-[#f6fbfc]">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
+      />
       <div className="mx-auto max-w-7xl px-4 pb-16 pt-28 sm:px-10 md:pb-24 md:pt-36">
         <header className="mb-10">
           <span className="inline-block rounded-full border border-primary-200 bg-white px-3.5 py-1 text-xs font-semibold uppercase tracking-wider text-primary-600">
